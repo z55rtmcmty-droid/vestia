@@ -15,7 +15,8 @@ const mine = () => garmentsRef(auth.currentUser!.uid);
 export async function listGarments(): Promise<Garment[]> {
   const snap = await getDocs(query(mine(), orderBy("created_at", "desc")));
   const data = snap.docs.map(d => ({ ...d.data(), id: d.id }) as Garment);
-  const urls = await photos.view(data.flatMap(g => [g.original_path, g.catalog_path]).filter(Boolean) as string[]);
+  const ids = data.flatMap(g => [g.original_path, g.catalog_path]).filter(Boolean) as string[];
+  const urls = await photos.view(ids).catch(() => photos.cached(ids));
   return data.map(g => ({ ...g, originalUrl: urls[g.original_path], url: urls[g.catalog_path ?? g.original_path] }));
 }
 export async function saveGarment(userId: string, values: Record<string, unknown>, original?: File, catalog?: File, current?: Garment): Promise<string> {

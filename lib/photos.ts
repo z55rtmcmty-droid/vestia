@@ -1,8 +1,15 @@
+import { onAuthStateChanged } from "firebase/auth";
 import { auth } from "./firebase";
-async function api(body: object) {
+// Caché solo en memoria: los enlaces caducan a los 60 min, se reutilizan 50
+const cache = new Map<string, { url: string; until: number }>();
+let session = 0;
+onAuthStateChanged(auth, () => { cache.clear(); session++; });
+export const cached = (ids: string[]): Record<string, string> => Object.fromEntries(ids.flatMap(id => { const c = cache.get(id); return c && c.until > Date.now() ? [[id, c.url]] : []; }));
+export const forgetUrl = (url: string) => cache.forEach((c, id) => { if (c.url === url) cache.delete(id); });
+async function api(body: object, signal?: AbortSignal) {
   const base = process.env.NEXT_PUBLIC_PHOTO_API;
   if (!base) throw new Error("Las fotos no están configuradas (falta NEXT_PUBLIC_PHOTO_API).");
-  const res = await fetch(base, { method: "POST", headers: { authorization: `Bearer ${await auth.currentUser!.getIdToken()}`, "content-type": "application/json" }, body: JSON.stringify(body) });
+  const res = await fetch(base, { signal, method: "POST", headers: { authorization: `Bearer ${await auth.currentUser!.getIdToken()}`, "content-type": "application/json" }, body: JSON.stringify(body) });
   if (!res.ok) throw new Error("El servicio de fotos ha fallado.");
   return res.json();
 }
@@ -15,10 +22,19 @@ export async function upload(file: File, kind = "g"): Promise<string> {
   if (!res.ok) throw new Error("No se pudo subir la foto.");
   return fields.public_id;
 }
-export const view = async (ids: string[]): Promise<Record<string, string>> => ids.length ? (await api({ action: "view", ids })).urls : {};
+export async function view(ids: string[]): Promise<Record<string, string>> {
+  const known = cached(ids), missing = ids.filter(id => !known[id]);
+  if (!missing.length) return known;
+  const started = session, until = Date.now() + 50 * 60 * 1000;
+  const { urls } = await api({ action: "view", ids: missing }, AbortSignal.timeout(10000));
+  if (started !== session) return {};
+  Object.entries(urls as Record<string, string>).forEach(([id, url]) => cache.set(id, { url, until }));
+  return { ...known, ...urls };
+}
 export const remove = async (ids: (string | null | undefined)[]) => {
   const list = ids.filter(Boolean);
   if (!list.length) return true;
+  list.forEach(id => cache.delete(id!));
   return api({ action: "delete", ids: list }).then(() => true, () => false);
 };
 export const list = async (): Promise<{ id: string; created: string }[]> => (await api({ action: "list" })).files;

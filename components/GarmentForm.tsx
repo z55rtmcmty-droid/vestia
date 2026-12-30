@@ -2,15 +2,17 @@
 import { useState } from "react";
 import { CATEGORIES, FIELDS, Garment, saveGarment, deleteGarment, checkFile, wear } from "@/lib/garments";
 
-function Photo({ name, label, src, required }: { name: string; label: string; src?: string; required?: boolean }) {
-  const [preview, setPreview] = useState(src), [error, setError] = useState("");
+import GarmentPhoto from "@/components/GarmentPhoto";
+
+function Photo({ name, label, src, required, stored }: { name: string; label: string; src?: string; required?: boolean; stored?: boolean }) {
+  const [local, setPreview] = useState<string>(), preview = local ?? src, [error, setError] = useState("");
   return <label className="block cursor-pointer">
-    {preview ? <img src={preview} alt={label} className="photo" /> : <span className="photo grid place-items-center">Elegir foto</span>}
+    {preview || stored ? <GarmentPhoto src={preview} alt={label} className="photo" /> : <span className="photo grid place-items-center">Elegir foto</span>}
     <span className="mt-2 block">{label}</span>
     <input name={name} type="file" accept="image/jpeg,image/png,image/webp" required={required} className="w-full text-sm" onChange={e => {
       const f = e.target.files?.[0];
-      try { if (f) checkFile(f); setError(""); setPreview(f ? URL.createObjectURL(f) : src); }
-      catch (x) { setError((x as Error).message); e.target.value = ""; setPreview(src); }
+      try { if (f) checkFile(f); setError(""); setPreview(f ? URL.createObjectURL(f) : undefined); }
+      catch (x) { setError((x as Error).message); e.target.value = ""; setPreview(undefined); }
     }} />
     <span role="alert" className="text-red-800">{error}</span>
   </label>;
@@ -32,8 +34,8 @@ export default function GarmentForm({ userId, garment, onClose }: { userId: stri
   }
   return <form onSubmit={submit} onChange={() => setDirty(true)} className="view grid items-start gap-10 lg:grid-cols-2">
     <div className="grid grid-cols-2 content-start gap-4 lg:sticky lg:top-8">
-      <Photo name="original" label="Fotografía original" src={garment?.originalUrl} required={!garment} />
-      <Photo name="catalog" label="Foto de catálogo (opcional)" src={garment?.catalog_path ? garment.url : undefined} />
+      <Photo name="original" label="Fotografía original" src={garment?.originalUrl} required={!garment} stored={!!garment} />
+      <Photo name="catalog" label="Foto de catálogo (opcional)" src={garment?.catalog_path ? garment.url : undefined} stored={!!garment?.catalog_path} />
     </div>
     <fieldset disabled={busy} className="flex flex-col gap-3">
       <p className="eyebrow">{garment ? garment.category : "Añadir al armario"}</p>

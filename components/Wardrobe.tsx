@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { CATEGORIES, Garment, setFavorite } from "@/lib/garments";
+import GarmentPhoto from "@/components/GarmentPhoto";
 export default function Wardrobe({ items, loading, start, onEdit, reload }: { items: Garment[]; loading: boolean; start: { cat?: string; fav?: boolean }; onEdit: (g: Garment) => void; reload: () => void }) {
   const [closet, setCloset] = useState(false), [q, setQ] = useState(""), [cat, setCat] = useState(start.cat ?? ""), [fav, setFav] = useState(!!start.fav), [color, setColor] = useState(""), [season, setSeason] = useState(""), [style, setStyle] = useState(""), [order, setOrder] = useState("new"), [open, setOpen] = useState(false);
   const match = (v: string | null, f: string) => !f || v === f;
@@ -14,7 +15,7 @@ export default function Wardrobe({ items, loading, start, onEdit, reload }: { it
   const filter = (label: string, value: string, set: (v: string) => void, options: (string | null)[]) =>
     <select className="field" aria-label={label} value={value} onChange={e => set(e.target.value)}><option value="">{label}</option>{[...new Set(options.filter(Boolean))].map(o => <option key={o}>{o}</option>)}</select>;
   const card = (g: Garment) => <figure key={g.id}>
-    <button className="frame" onClick={() => onEdit(g)}><img src={g.url} alt={g.name} loading="lazy" className="photo" /></button>
+    <button className="frame" onClick={() => onEdit(g)}><GarmentPhoto src={g.url} alt={g.name} className="photo" /></button>
     <figcaption className="flex items-start justify-between gap-2 pt-3">
       <span className="min-w-0">{g.name}<small className="block opacity-60">{[g.brand, `${g.uses} ${g.uses === 1 ? "uso" : "usos"}`].filter(Boolean).join(" · ")}</small></span>
       <button className="p-1 text-lg text-navy" aria-label={`Favorita: ${g.name}`} aria-pressed={g.favorite} onClick={() => setFavorite(g).then(reload, e => alert(e.message))}>{g.favorite ? "♥" : "♡"}</button>
