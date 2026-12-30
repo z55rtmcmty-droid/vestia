@@ -1,0 +1,22 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    match /users/{uid} {
+      function own() { return request.auth != null && request.auth.uid == uid; }
+      function path(p) { return p == null || p.matches('vestia/' + uid + '/[A-Za-z0-9-]+'); }
+      allow read, delete: if own();
+      allow create, update: if own() && path(request.resource.data.get('avatar_path', null))
+        && request.resource.data.keys().hasOnly(['avatar_path','top_size','bottom_size','shoe_size','colors','brands','styles','occasions','avoid']);
+      match /garments/{id} {
+        allow read, delete: if own();
+        allow create, update: if own()
+          && request.resource.data.keys().hasOnly(['name','category','color','secondary_colors','brand','model','size','season','style','material','description','notes','favorite','uses','original_path','catalog_path','created_at'])
+          && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 80
+          && request.resource.data.category in ['Camisetas y polos','Sudaderas','Camisas','Pantalones','Bermudas','Chaquetas y abrigos','Zapatillas y zapatos','Accesorios']
+          && request.resource.data.uses is int && request.resource.data.uses >= 0
+          && request.resource.data.original_path is string && path(request.resource.data.original_path)
+          && path(request.resource.data.get('catalog_path', null));
+      }
+    }
+  }
+}

@@ -1,0 +1,29 @@
+@import "tailwindcss";
+@theme{--color-paper:#F7F7F5;--color-navy:#172A40;--color-stone:#D8D5CF;--color-ink:#242424;--color-mist:#A5B5C4;--font-sans:Manrope,system-ui,sans-serif}
+body{background:var(--color-paper);color:var(--color-ink);-webkit-font-smoothing:antialiased}
+button,select{cursor:pointer}button:disabled{cursor:default}
+.field{width:100%;border-bottom:1px solid var(--color-stone);background:transparent;padding:.75rem 0;font-size:1rem;transition:border-color .2s}
+.field:focus{border-color:var(--color-navy)}
+.btn{background:var(--color-navy);color:#fff;padding:.9rem 1.8rem;font-size:.75rem;letter-spacing:.14em;text-transform:uppercase}.btn:disabled{opacity:.5}
+.link{font-size:.75rem;letter-spacing:.14em;text-transform:uppercase;text-decoration:underline;text-underline-offset:6px}
+.eyebrow{font-size:.7rem;letter-spacing:.18em;text-transform:uppercase;opacity:.6}
+.chip{white-space:nowrap;border:1px solid var(--color-stone);padding:.45rem 1rem;font-size:.8rem;transition:all .2s}
+.chip[aria-pressed=true]{background:var(--color-navy);border-color:var(--color-navy);color:#fff}
+h1{font-size:2.5rem;font-weight:300;letter-spacing:-.03em;line-height:1.1}
+h2{font-size:1.4rem;font-weight:300}
+.display{font-size:clamp(3rem,7vw,5.5rem);font-weight:200;overflow-wrap:anywhere}
+:focus-visible{outline:2px solid var(--color-navy);outline-offset:2px}
+.photo{width:100%;aspect-ratio:3/4;object-fit:cover;background:var(--color-stone)}
+.frame{display:block;width:100%;overflow:hidden}
+.frame>.photo{transition:transform .6s ease}.frame:hover>.photo{transform:scale(1.035)}
+.skeleton{aspect-ratio:3/4;background:var(--color-stone);animation:pulse 1.2s ease-in-out infinite alternate}
+.closet{display:grid;gap:3rem;background:#fff;padding:2rem 1rem;border-top:8px solid var(--color-navy)}
+.rail,.shelf{display:flex;gap:1.25rem;overflow-x:auto;padding-bottom:1rem;margin-top:.75rem}
+.rail{border-top:4px solid var(--color-mist);box-shadow:inset 0 14px 14px -14px #172a4055}
+.shelf{border-bottom:8px solid var(--color-stone)}
+.hanger{width:10rem;flex:none}
+.hanger::before{content:"";display:block;margin:0 auto;width:60%;height:2.25rem;background:var(--color-mist);clip-path:polygon(48% 0,52% 0,52% 55%,100% 90%,100% 100%,96% 100%,50% 68%,4% 100%,0 100%,0 90%,48% 55%)}
+.view{animation:in .4s ease-out}
+@keyframes in{from{opacity:0;transform:translateY(8px)}}
+@keyframes pulse{to{opacity:.45}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

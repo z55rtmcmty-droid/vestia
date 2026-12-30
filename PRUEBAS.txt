@@ -1,0 +1,23 @@
+$ npm install --no-audit --no-fund --fetch-retries=0
+npm error code ENOTFOUND
+npm error syscall getaddrinfo
+npm error errno ENOTFOUND
+npm error network request to https://registry.npmjs.org/@tailwindcss%2fpostcss failed, reason: getaddrinfo ENOTFOUND registry.npmjs.org
+npm error network This is a problem related to network connectivity.
+salida: 1
+$ npx --no-install tsc --noEmit
+app/layout.tsx(1,8): error TS2882: Cannot find module or type declarations for side-effect import of './globals.css'.
+app/layout.tsx(3,58): error TS2503: Cannot find namespace 'React'.
+app/layout.tsx(4,10): error TS7026: JSX element implicitly has type 'any' because no interface 'JSX.IntrinsicElements' exists.
+app/layout.tsx(4,26): error TS7026: JSX element implicitly has type 'any' because no interface 'JSX.IntrinsicElements' exists.
+app/layout.tsx(4,32): error TS7026: JSX element implicitly has type 'any' because no interface 'JSX.IntrinsicElements' exists.
+salida: 2
+$ npm run build
+
+> build
+> next build
+
+sh: 1: next: not found
+salida: 127
+$ node --check worker/index.js
+salida: 0
