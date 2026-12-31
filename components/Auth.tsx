@@ -16,7 +16,7 @@ export default function Auth() {
       else { await recover(email); setMsg("Si la cuenta existe, recibirás un correo."); }
     } catch (x) {
       const code = (x as { code?: string }).code ?? "";
-      setMsg(({ "auth/invalid-credential": "Correo o contraseña incorrectos.", "auth/email-already-in-use": "Ese correo ya tiene cuenta.", "auth/weak-password": "La contraseña es demasiado débil.", "auth/too-many-requests": "Demasiados intentos. Espera un momento." } as Record<string, string>)[code] ?? "No se pudo completar. Inténtalo más tarde.");
+      setMsg(({ "auth/invalid-credential": "Correo o contraseña incorrectos.", "auth/email-already-in-use": "Ese correo ya tiene cuenta.", "auth/weak-password": "La contraseña es demasiado débil.", "auth/network-request-failed": "Sin conexión. Revisa tu red.", "auth/user-disabled": "Esta cuenta está desactivada.", "auth/too-many-requests": "Demasiados intentos. Espera un momento." } as Record<string, string>)[code] ?? "No se pudo completar. Inténtalo más tarde.");
     }
     setBusy(false);
   }

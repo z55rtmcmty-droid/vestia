@@ -3,19 +3,49 @@ service cloud.firestore {
   match /databases/{db}/documents {
     match /users/{uid} {
       function own() { return request.auth != null && request.auth.uid == uid; }
-      function path(p) { return p == null || p.matches('vestia/' + uid + '/[A-Za-z0-9-]+'); }
+      function path(p) { return p is string && p.matches('vestia/' + uid + '/(avatar-)?[A-Za-z0-9-]+'); }
+      function opt(k, n) { return request.resource.data.get(k, null) == null || (request.resource.data[k] is string && request.resource.data[k].size() <= n); }
+      function optPhoto(k) { return request.resource.data.get(k, null) == null || path(request.resource.data[k]); }
+      function name(v) { return v is string && v.size() > 0 && v.size() <= 80; }
+      function category(v) { return v in ['Camisetas y polos','Sudaderas','Camisas','Pantalones','Bermudas','Chaquetas y abrigos','Zapatillas y zapatos','Accesorios']; }
+      function uses(v) { return v is int && v >= 0 && v <= 100000; }
+
+      // Creación: se valida el documento completo
+      function newProfile() {
+        return request.resource.data.keys().hasOnly(['avatar_path','top_size','bottom_size','shoe_size','colors','brands','styles','occasions','avoid']) && optPhoto('avatar_path')
+          && opt('top_size', 200) && opt('bottom_size', 200) && opt('shoe_size', 200) && opt('colors', 200) && opt('brands', 200) && opt('styles', 200) && opt('occasions', 200) && opt('avoid', 200);
+      }
+      function newGarment() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['name','category','favorite','uses','original_path','catalog_path','created_at','color','secondary_colors','brand','model','size','season','style','material','description','notes']) && d.keys().hasAll(['name','category','favorite','uses','original_path','created_at'])
+          && name(d.name) && category(d.category) && d.favorite is bool && uses(d.uses) && d.created_at is int
+          && path(d.original_path) && optPhoto('catalog_path')
+          && opt('color', 60) && opt('secondary_colors', 60) && opt('brand', 60) && opt('model', 60) && opt('size', 60) && opt('season', 60) && opt('style', 60) && opt('material', 60) && opt('description', 1000) && opt('notes', 1000);
+      }
+
+      // Actualización: solo se validan los campos que cambian, para no bloquear datos antiguos
+      function editedProfile() {
+        let c = request.resource.data.diff(resource.data).affectedKeys();
+        return c.hasOnly(['avatar_path','top_size','bottom_size','shoe_size','colors','brands','styles','occasions','avoid']) && (!c.hasAny(['avatar_path']) || optPhoto('avatar_path'))
+          && (!c.hasAny(['top_size']) || opt('top_size', 200)) && (!c.hasAny(['bottom_size']) || opt('bottom_size', 200)) && (!c.hasAny(['shoe_size']) || opt('shoe_size', 200)) && (!c.hasAny(['colors']) || opt('colors', 200)) && (!c.hasAny(['brands']) || opt('brands', 200)) && (!c.hasAny(['styles']) || opt('styles', 200)) && (!c.hasAny(['occasions']) || opt('occasions', 200)) && (!c.hasAny(['avoid']) || opt('avoid', 200));
+      }
+      function editedGarment() {
+        let c = request.resource.data.diff(resource.data).affectedKeys();
+        let d = request.resource.data;
+        return c.hasOnly(['name','category','favorite','uses','original_path','catalog_path','created_at','color','secondary_colors','brand','model','size','season','style','material','description','notes']) && !c.hasAny(['created_at'])
+          && (!c.hasAny(['name']) || name(d.name)) && (!c.hasAny(['category']) || category(d.category))
+          && (!c.hasAny(['favorite']) || d.favorite is bool) && (!c.hasAny(['uses']) || uses(d.uses))
+          && (!c.hasAny(['original_path']) || path(d.original_path)) && (!c.hasAny(['catalog_path']) || optPhoto('catalog_path'))
+          && (!c.hasAny(['color']) || opt('color', 60)) && (!c.hasAny(['secondary_colors']) || opt('secondary_colors', 60)) && (!c.hasAny(['brand']) || opt('brand', 60)) && (!c.hasAny(['model']) || opt('model', 60)) && (!c.hasAny(['size']) || opt('size', 60)) && (!c.hasAny(['season']) || opt('season', 60)) && (!c.hasAny(['style']) || opt('style', 60)) && (!c.hasAny(['material']) || opt('material', 60)) && (!c.hasAny(['description']) || opt('description', 1000)) && (!c.hasAny(['notes']) || opt('notes', 1000));
+      }
+
       allow read, delete: if own();
-      allow create, update: if own() && path(request.resource.data.get('avatar_path', null))
-        && request.resource.data.keys().hasOnly(['avatar_path','top_size','bottom_size','shoe_size','colors','brands','styles','occasions','avoid']);
+      allow create: if own() && newProfile();
+      allow update: if own() && editedProfile();
       match /garments/{id} {
         allow read, delete: if own();
-        allow create, update: if own()
-          && request.resource.data.keys().hasOnly(['name','category','color','secondary_colors','brand','model','size','season','style','material','description','notes','favorite','uses','original_path','catalog_path','created_at'])
-          && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 80
-          && request.resource.data.category in ['Camisetas y polos','Sudaderas','Camisas','Pantalones','Bermudas','Chaquetas y abrigos','Zapatillas y zapatos','Accesorios']
-          && request.resource.data.uses is int && request.resource.data.uses >= 0
-          && request.resource.data.original_path is string && path(request.resource.data.original_path)
-          && path(request.resource.data.get('catalog_path', null));
+        allow create: if own() && newGarment();
+        allow update: if own() && editedGarment();
       }
     }
   }

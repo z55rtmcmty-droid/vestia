@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { deleteUser, updateProfile, User } from "firebase/auth";
 import { deleteDoc, getDoc, getDocs, setDoc } from "firebase/firestore";
 import { garmentsRef, profileRef } from "@/lib/firestore";
-import { logout, reauth } from "@/lib/auth";
+import { logout, reauth, recover } from "@/lib/auth";
 import * as photos from "@/lib/photos";
 import { checkFile, cleanOrphans } from "@/lib/garments";
 const F = { top_size: "Talla superior", bottom_size: "Talla de pantalón", shoe_size: "Número de calzado", colors: "Colores favoritos", brands: "Marcas favoritas", styles: "Estilos favoritos", occasions: "Ocasiones habituales", avoid: "Lo que prefieres no llevar" };
@@ -31,11 +31,16 @@ export default function Profile({ user }: { user: User }) {
   }
   async function destroy(password: string) {
     await reauth(password).catch(() => { throw new Error("Contraseña incorrecta o sesión no válida."); });
-    const files = (await photos.list()).map(f => f.id);
-    for (let i = 0; i < files.length; i += 20) if (!(await photos.remove(files.slice(i, i + 20)))) throw new Error("No se pudieron borrar las fotos. La cuenta sigue activa.");
-    for (const d of (await getDocs(garmentsRef(uid))).docs) await deleteDoc(d.ref);
-    await deleteDoc(profileRef(uid));
-    await deleteUser(user);
+    if (!navigator.onLine) throw new Error("Sin conexión. No se ha borrado nada.");
+    let step = "las fotos";
+    try {
+      const files = (await photos.list()).map(f => f.id);
+      for (let i = 0; i < files.length; i += 20) if (!(await photos.remove(files.slice(i, i + 20)))) throw new Error();
+      step = "las prendas"; // añadir aquí las colecciones privadas futuras
+      for (const d of (await getDocs(garmentsRef(uid))).docs) await deleteDoc(d.ref);
+      step = "el perfil"; await deleteDoc(profileRef(uid));
+      step = "la cuenta"; await deleteUser(user);
+    } catch { throw new Error(`Eliminación incompleta: falló al borrar ${step}. Parte de tus datos puede haberse borrado. Es posible que la cuenta siga activa: vuelve a intentarlo o inicia sesión de nuevo.`); }
     return "Cuenta eliminada.";
   }
   if (!data) return <p>{msg || "Cargando perfil…"}</p>;
@@ -52,6 +57,7 @@ export default function Profile({ user }: { user: User }) {
     <p role="status" className="py-3">{msg}</p>
     <div className="flex flex-col items-start gap-4">
       <button onClick={() => logout()}>Cerrar sesión</button>
+      <button disabled={busy} onClick={() => confirm("Te enviaremos un correo para cambiar la contraseña. Enviarlo no cierra ninguna sesión. Tras cambiarla, las sesiones abiertas pueden seguir activas hasta 1 hora.") && run(async () => { await recover(user.email!); return "Revisa tu correo y cambia la contraseña."; })}>Cambiar contraseña por correo</button>
       <button disabled={busy} onClick={() => confirm("¿Borrar fotos que ya no se usan?") && run(() => cleanOrphans(uid))}>Limpiar archivos</button>
       <form className="flex w-full flex-col gap-3 border-t border-stone pt-6" onSubmit={e => { e.preventDefault(); const p = String(new FormData(e.currentTarget).get("password")); if (confirm("Se borrarán tu cuenta, prendas y fotos. No se puede deshacer.")) run(() => destroy(p)); }}>
         <input className="field" name="password" type="password" required aria-label="Contraseña" placeholder="Contraseña para eliminar la cuenta" />
