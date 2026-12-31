@@ -26,9 +26,10 @@ export async function view(ids: string[]): Promise<Record<string, string>> {
   const known = cached(ids), missing = ids.filter(id => !known[id]);
   if (!missing.length) return known;
   const started = session, until = Date.now() + 50 * 60 * 1000;
-  const { urls } = await api({ action: "view", ids: missing }, AbortSignal.timeout(10000));
+  const urls: Record<string, string> = {};
+  for (let i = 0; i < missing.length; i += 100) Object.assign(urls, (await api({ action: "view", ids: missing.slice(i, i + 100) }, AbortSignal.timeout(10000))).urls);
   if (started !== session) return {};
-  Object.entries(urls as Record<string, string>).forEach(([id, url]) => cache.set(id, { url, until }));
+  Object.entries(urls).forEach(([id, url]) => cache.set(id, { url, until }));
   return { ...known, ...urls };
 }
 export const remove = async (ids: (string | null | undefined)[]) => {
@@ -37,4 +38,13 @@ export const remove = async (ids: (string | null | undefined)[]) => {
   list.forEach(id => cache.delete(id!));
   return api({ action: "delete", ids: list }).then(() => true, () => false);
 };
-export const list = async (): Promise<{ id: string; created: string }[]> => (await api({ action: "list" })).files;
+export async function list() {
+  const files: { id: string; created: string }[] = [];
+  let cursor: string | undefined;
+  do {
+    const page: { files: typeof files; next?: string } = await api({ action: "list", cursor });
+    files.push(...page.files);
+    cursor = page.next;
+  } while (cursor);
+  return files;
+}
